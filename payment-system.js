@@ -52,47 +52,23 @@
 
   persistCustomerOrder = async function(o){
     if(!sbClient)throw new Error("The order server is unavailable. Please try again later.");
-    const orderId=crypto.randomUUID();
-    const src={"Website":"website","Manual":"manual","Phone call":"phone","Facebook":"facebook","WhatsApp":"whatsapp","Instagram":"instagram","Walk-in":"walk_in"};
-    const trx=clean(o.trx||o.c.transaction_id);
-    const payload={
-      id:orderId,legacy_id:Number(o.id),customer_name:o.c.name||"Customer",phone:o.c.phone||"",
-      address:o.c.address||"",district:o.c.district||null,thana:o.c.area||null,
-      delivery_charge:Number(o.fee||0),subtotal:Number(o.sub||0),total:Number(o.total||0),
-      payment_method:methodKey(o.pm||o.c.payment_method),transaction_id:trx,
-      payment_status:"pending",status:"pending_payment",payment_type:o.payment_type,
-      paid_amount:0,remaining_amount:Number(o.total||0),order_source:src[o.src]||"website",
-      customer_note:o.cnote||o.c.cnote||null,legacy_data:o,
-      created_at:new Date(o.ts||Date.now()).toISOString()
-    };
-    const ins=await sbClient.from("orders").insert(payload);
-    if(ins.error){
-      if(ins.error.code==="23505")throw new Error("This Transaction ID has already been used. Please check it and submit a new TrxID.");
-      throw new Error(ins.error.message||"Could not save the order.");
+    const items=(o.items||[]).map(i=>({id:Number(i.id),option:clean(i.opt),quantity:Number(i.qty)}));
+    const {data,error}=await sbClient.rpc("submit_ijaz_order",{p_order:o,p_items:items});
+    if(error){
+      if(error.code==="23505")throw new Error("This Transaction ID or order reference has already been used. Please check it and submit once.");
+      throw new Error(error.message||"Could not save the order securely.");
     }
-    const itemRows=(o.items||[]).map(i=>({
-      order_id:orderId,product_id:null,product_name:i.name,quantity:Number(i.qty),
-      unit_price:Number(i.price),selected_options:{option:i.opt||""}
-    }));
-    if(itemRows.length){
-      const ir=await sbClient.from("order_items").insert(itemRows);
-      if(ir.error)throw new Error(ir.error.message||"Could not save order items.");
-    }
-    const pr=await sbClient.from("payment_records").insert({
-      order_id:orderId,transaction_id:trx,payment_method:methodKey(o.pm||o.c.payment_method),
-      payment_type:o.payment_type==="full_advance"?"full_advance":"delivery_charge",
-      amount:Number(o.amount_sent||0),status:"pending",sender_number:o.sender_number||null,
-      submitted_by_phone:o.c.phone||null
-    });
-    if(pr.error){
-      if(pr.error.code==="23505")throw new Error("This Transaction ID has already been submitted and cannot be reused.");
-      throw new Error("Order saved, but payment claim could not be recorded: "+pr.error.message);
-    }
-    o.cloudId=orderId;o.cloudSaved=true;o.paymentRecord={status:"pending",transaction_id:trx};
+    if(!data||!data.order_id)throw new Error("The server did not confirm that the order was saved.");
+    o.cloudId=data.order_id;o.cloudSaved=true;
+    o.sub=Number(data.subtotal||0);o.fee=Number(data.delivery_charge||0);
+    o.disc=Number(data.discount||0);o.total=Number(data.total||0);
+    o.adv=Number(data.amount_due_now||0);o.paid_amount=0;
+    o.remaining_amount=Number(data.amount_due_later||0);
+    o.items=(data.items||o.items||[]).map(i=>({id:i.id,name:i.name,opt:i.opt||"",price:Number(i.price||0),qty:Number(i.qty||1)}));
+    o.paymentRecord={status:"pending",transaction_id:o.trx||o.c.transaction_id};
     if(sbSession)commit();
-    return o.paymentRecord;
+    return data;
   };
-
   const accountRows = () => methods().map(m =>
     '<div class="row sp"><span><b>'+m.n+' · Send Money</b></span><b>'+(m.num?esc(m.num):'<span class="mut">Not configured</span>')+'</b></div>'
   ).join("");
