@@ -4564,5 +4564,45 @@ const observer=new MutationObserver(records=>{
 observer.observe(app,{childList:true,subtree:true});
 })();
 </script>
-<style id="ijaz-landing-button-position-fix">#app .ij-fullscreen-intro .ij-intro-shop:hover{transform:translate(-50%,-50%)!important}</style></body></html>
+<style id="ijaz-landing-button-position-fix">#app .ij-fullscreen-intro .ij-intro-shop:hover{transform:translate(-50%,-50%)!important}
+/* IJAZ ADMIN SIDEBAR ALIGNMENT FIX */
+body.adm .shell{grid-template-columns:72px minmax(0,1fr)!important;gap:16px!important}
+body.adm .shell.nav-expanded{grid-template-columns:248px minmax(0,1fr)!important}
+body.adm .sidebar{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;overflow-x:hidden!important}
+body.adm .sidebar .side-top{box-sizing:border-box!important;width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:42px!important;margin:0 0 5px!important;padding:0!important}
+body.adm .sidebar .side-collapse{box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;margin:0!important;padding:0!important;line-height:1!important}
+body.adm .shell.nav-expanded .sidebar .side-top{justify-content:space-between!important;padding:0 2px!important}
+body.adm .shell.nav-expanded .sidebar .side-top .mn{display:block!important}
+body.adm .shell.nav-collapsed .sidebar .side-top .mn{display:none!important}
+body.adm .shell.nav-expanded .sidebar .side-collapse{transform:rotate(180deg)!important}
+body.adm .shell.nav-collapsed .sidebar .side-collapse{transform:rotate(0deg)!important}
+body.adm .sidebar>button.sn,body.adm .sidebar .who>button.ab{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:11px!important;width:100%!important;min-width:0!important;min-height:44px!important;height:44px!important;margin:0!important;padding:8px 10px!important;border-radius:11px!important;white-space:nowrap!important;overflow:hidden!important}
+body.adm .sidebar .nav-ico{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 28px!important;width:28px!important;min-width:28px!important;height:28px!important;margin:0!important}
+body.adm .shell.nav-collapsed .sidebar .nav-label,body.adm .shell.nav-collapsed .sidebar .chev,body.adm .shell.nav-collapsed .sidebar em{display:none!important}
+body.adm .shell.nav-collapsed .sidebar>button.sn,body.adm .shell.nav-collapsed .sidebar .who>button.ab{justify-content:center!important;padding:8px 4px!important}
+body.adm .shell.nav-expanded .sidebar .nav-label{display:inline!important;opacity:1!important}
+body.adm .shell.nav-expanded .sidebar .chev{display:inline!important;margin-left:auto!important}
+body.adm .shell.nav-expanded .sidebar em{display:inline!important;margin-left:auto!important}
+body.adm .sidebar .sub{display:grid!important;gap:4px!important;margin:0!important;padding:0 0 0 7px!important}
+body.adm .sidebar .sub button{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-height:36px!important;height:36px!important;margin:0!important;padding:6px 8px 6px 15px!important;gap:9px!important;overflow:hidden!important}
+body.adm .shell.nav-collapsed .sidebar .sub{display:none!important}
+body.adm .shell.nav-expanded .sidebar .sub .nav-label{display:inline!important}
+body.adm .sidebar .who{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;width:100%!important;margin-top:auto!important;padding:10px 0 0!important}
+body.adm .shell.nav-collapsed .sidebar .who label,body.adm .shell.nav-collapsed .sidebar .who select{display:none!important}
+body.adm .shell.nav-expanded .sidebar .who label,body.adm .shell.nav-expanded .sidebar .who select{display:block!important;width:100%!important;min-width:0!important}
+@media(max-width:900px){
+ body.adm .shell{grid-template-columns:60px minmax(0,1fr)!important;gap:9px!important}
+ body.adm .shell.nav-expanded{grid-template-columns:190px minmax(0,1fr)!important}
+ body.adm .sidebar,body.adm .shell.nav-expanded .sidebar{position:sticky!important;top:8px!important;width:100%!important;min-width:0!important;height:calc(100dvh - 16px)!important;min-height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:8px 5px!important}
+ body.adm .shell.nav-expanded .sidebar{padding:10px!important}
+}
+@media(max-width:520px){
+ body.adm .shell{grid-template-columns:56px minmax(0,1fr)!important;gap:7px!important}
+ body.adm .shell.nav-expanded{grid-template-columns:minmax(176px, min(190px, 62vw)) minmax(0,1fr)!important}
+ body.adm .sidebar,body.adm .shell.nav-expanded .sidebar{border-radius:13px!important}
+ body.adm .sidebar>button.sn,body.adm .sidebar .who>button.ab{min-height:43px!important;height:43px!important}
+ body.adm .sidebar .nav-ico{font-size:18px!important}
+}
+
+</style></body></html>
 <!-- Cloudflare Pages initial deployment trigger -->
