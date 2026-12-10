@@ -83,14 +83,14 @@
       payment_type:o.payment_type==="full_advance"?"full_advance":"delivery_charge",
       amount:Number(o.amount_sent||0),status:"pending",sender_number:o.sender_number||null,
       submitted_by_phone:o.c.phone||null
-    }).select("*").single();
+    });
     if(pr.error){
       if(pr.error.code==="23505")throw new Error("This Transaction ID has already been submitted and cannot be reused.");
       throw new Error("Order saved, but payment claim could not be recorded: "+pr.error.message);
     }
-    o.cloudId=orderId;o.cloudSaved=true;o.paymentRecord=pr.data;
+    o.cloudId=orderId;o.cloudSaved=true;o.paymentRecord={status:"pending",transaction_id:trx};
     if(sbSession)commit();
-    return pr.data;
+    return o.paymentRecord;
   };
 
   const accountRows = () => methods().map(m =>
