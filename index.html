@@ -3477,7 +3477,60 @@ async function queueStoreSave(immediate=false){
   },900);
  });
 }
-async function bootSupabase(){if(!sbClient&&window.supabase?.createClient){sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});}if(!sbClient){sbAuthReady=true;console.error("Supabase SDK unavailable; storefront remains available.");chrome();route(true);return;}try{const {data:{session}}=await sbClient.auth.getSession();sbSession=session;if(session){const ok=await loadAdminState();unlocked=!!(ok&&sbSession);if(sbRole)role=sbRole==="admin"?"Owner":"Order Manager";chrome();route(true);}else{db.products=[];db.orders=[];const {data:st,error:se}=await sbClient.from("site_settings").select("settings").eq("id",1).maybeSingle();if(se)console.warn("Settings read",se.message);if(st?.settings)db.set=Object.assign(db.set||{},st.settings);const {data:ps,error:pe}=await sbClient.from("products").select("*").eq("published",true).order("created_at",{ascending:false});if(pe)console.warn("Products read",pe.message);if(ps?.length)db.products=ps.map(x=>x.legacy_data&&Object.keys(x.legacy_data).length?x.legacy_data:{id:x.legacy_id||x.id,name:x.name,cat:x.category,price:Number(x.price),sale:x.sale_price==null?null:Number(x.sale_price),stock:x.stock,low:x.low_stock_threshold,opts:x.options||[],images:x.images||[],img:(x.images||[])[0]||"",video:x.video_url||"",pub:x.published,d:x.description||"",hue:30,sold:0});chrome();route();}}catch(e){console.error("Supabase startup",e);chrome();route();}sbAuthReady=true;route(true);sbClient.auth.onAuthStateChange((_event,session)=>{sbSession=session;if(!session){unlocked=false;sbRole=null;role="Owner";route(true);}});}
+async function bootSupabase(){
+ if(!sbClient&&window.supabase?.createClient){
+  sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
+ }
+ if(!sbClient){
+  sbAuthReady=true;console.error("Supabase SDK unavailable; storefront remains available.");chrome();route(true);return;
+ }
+ try{
+  const sessionResult=await sbClient.auth.getSession();
+  sbSession=sessionResult?.data?.session||null;
+
+  /* Always load the public storefront first. A signed-in user without an admin
+     profile must still be able to browse the shop normally. */
+  db.products=[];db.orders=[];
+  try{
+   const {data:st,error:se}=await sbClient.from("site_settings").select("settings").eq("id",1).maybeSingle();
+   if(se)console.warn("Settings read",se.message);
+   if(st?.settings&&typeof st.settings==="object")db.set=Object.assign(db.set||{},st.settings);
+  }catch(se){console.warn("Settings read",se?.message||se);}
+
+  try{
+   const {data:ps,error:pe}=await sbClient.from("products").select("*").eq("published",true).order("created_at",{ascending:false});
+   if(pe)console.warn("Products read",pe.message);
+   if(Array.isArray(ps)){
+    db.products=ps.map(x=>{
+     const legacy=x.legacy_data&&typeof x.legacy_data==="object"?x.legacy_data:{};
+     const images=Array.isArray(x.images)&&x.images.length?x.images:(Array.isArray(legacy.images)?legacy.images:[]);
+     return Object.assign({},legacy,{
+      id:x.legacy_id||x.id,name:x.name||legacy.name,cat:x.category||legacy.cat||"General",
+      price:Number(x.price??legacy.price??0),sale:x.sale_price==null?(legacy.sale??null):Number(x.sale_price),
+      stock:Number(x.stock??legacy.stock??0),low:Number(x.low_stock_threshold??legacy.low??5),
+      opts:Array.isArray(x.options)&&x.options.length?x.options:(legacy.opts||[]),
+      images,img:images[0]||legacy.img||"",video:x.video_url||legacy.video||"",
+      pub:!!x.published,d:x.description||legacy.d||"",hue:legacy.hue??30,sold:legacy.sold??0
+     });
+    });
+   }
+  }catch(pe){console.warn("Products read",pe?.message||pe);}
+
+  if(sbSession){
+   try{
+    const ok=await loadAdminState();
+    unlocked=!!(ok&&sbSession);
+    if(sbRole)role=sbRole==="admin"?"Owner":"Order Manager";
+   }catch(e){unlocked=false;console.warn("Admin access",e?.message||e);}
+  }else{unlocked=false;}
+  chrome();route(true);
+ }catch(e){console.error("Supabase startup",e);chrome();route(true);}
+ sbAuthReady=true;route(true);
+ sbClient.auth.onAuthStateChange((_event,session)=>{
+  sbSession=session;
+  if(!session){unlocked=false;sbRole=null;role="Owner";route(true);}
+ });
+}
 async function persistCustomerOrder(o){try{const orderId=crypto.randomUUID();const payload={id:orderId,legacy_id:Number(o.id),customer_name:o.c.name,phone:o.c.phone,address:o.c.address,district:o.c.district||null,thana:o.c.area||null,delivery_charge:o.fee||0,subtotal:o.sub||0,total:o.total||0,payment_method:o.method||null,transaction_id:o.c.advance_trx||null,payment_status:o.pay||"pending",status:o.status||"pending",customer_note:o.c.cnote||null,legacy_data:o,created_at:new Date(o.ts).toISOString()};const {error}=await sbClient.from("orders").insert(payload);if(error)throw error;const items=(o.items||[]).map(i=>({order_id:orderId,product_id:null,product_name:i.name,quantity:i.qty,unit_price:i.price,selected_options:{option:i.opt||""}}));if(items.length){const r=await sbClient.from("order_items").insert(items);if(r.error)throw r.error;}o.cloudSaved=true;if(sbSession)commit();}catch(e){console.error("Order cloud save",e);toast("Order could not be saved to server. Please contact support.");}}
 
 const P=(id,name,cat,price,sale,stock,hue,sold,opts,d)=>({id,name,cat,price,sale,stock,hue,sold,opts,d,low:5,pub:true,ts:Date.now()-id*864e5*3});
